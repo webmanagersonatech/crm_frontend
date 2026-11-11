@@ -620,6 +620,7 @@ export default function AddApplicationForm({
         return {
             "First Name": firstName,
             "Full Name": fullName,
+            "Email Address": lead.email || "",
             "Contact Number": lead.phoneNumber || "",
             "Date of Birth": lead.dateOfBirth
                 ? lead.dateOfBirth.split("T")[0]

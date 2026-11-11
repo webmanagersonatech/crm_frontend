@@ -79,13 +79,18 @@ const INSTALLMENT_COUNT_OPTIONS = [2, 3, 4, 5, 6];
 
 const todayStr = () => new Date().toISOString().split("T")[0];
 
-function generateAcademicYearOptions(range = 3): string[] {
+function generateAcademicYearOptions(
+  futureRange = 3,       // how many years ahead to show
+  minStartYear = 2019    // earliest academic year start to include
+): string[] {
   const now = new Date();
+  // Academic year starts in April (month index 3)
   const currentStart =
     now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+
+  const lastStart = currentStart + futureRange;
   const years: string[] = [];
-  for (let i = -range; i <= range; i++) {
-    const start = currentStart + i;
+  for (let start = minStartYear; start <= lastStart; start++) {
     years.push(`${start}-${start + 1}`);
   }
   return years;
@@ -438,10 +443,9 @@ export default function FeeStructurePage() {
                   return {
                     paymentOptionId:
                       opt.paymentOptionId ||
-                      `${selectedInstitute.value}-${
-                        opt.type === "full_payment"
-                          ? "FULL"
-                          : `INSTALLMENT-${installments.length}`
+                      `${selectedInstitute.value}-${opt.type === "full_payment"
+                        ? "FULL"
+                        : `INSTALLMENT-${installments.length}`
                       }`,
                     name:
                       opt.name ||
@@ -625,12 +629,12 @@ export default function FeeStructurePage() {
     setInstallmentPopup((prev) =>
       prev
         ? {
-            ...prev,
-            plans: [
-              ...prev.plans,
-              { count, amounts, tuitionFees, otherFees, dueDates },
-            ].sort((a, b) => a.count - b.count),
-          }
+          ...prev,
+          plans: [
+            ...prev.plans,
+            { count, amounts, tuitionFees, otherFees, dueDates },
+          ].sort((a, b) => a.count - b.count),
+        }
         : prev
     );
   };
@@ -742,8 +746,7 @@ export default function FeeStructurePage() {
         const sum = plan.tuitionFees[i] + plan.otherFees[i];
         if (sum !== plan.amounts[i]) {
           toast.error(
-            `Installment ${i + 1}: tuition + other (₹${sum}) must equal ₹${
-              plan.amounts[i]
+            `Installment ${i + 1}: tuition + other (₹${sum}) must equal ₹${plan.amounts[i]
             }`
           );
           return;
@@ -788,21 +791,21 @@ export default function FeeStructurePage() {
       courses: prev.courses.map((course) =>
         course.courseId === courseId
           ? {
-              ...course,
-              years: course.years.map((year, idx) =>
-                idx === yearIndex
-                  ? {
-                      ...year,
-                      paymentOptions: [
-                        fullOption,
-                        ...installmentOptionsBuilt,
-                      ],
-                      otherFeeDescription:
-                        otherFeeDescription || year.otherFeeDescription,
-                    }
-                  : year
-              ),
-            }
+            ...course,
+            years: course.years.map((year, idx) =>
+              idx === yearIndex
+                ? {
+                  ...year,
+                  paymentOptions: [
+                    fullOption,
+                    ...installmentOptionsBuilt,
+                  ],
+                  otherFeeDescription:
+                    otherFeeDescription || year.otherFeeDescription,
+                }
+                : year
+            ),
+          }
           : course
       ),
     }));
@@ -828,29 +831,29 @@ export default function FeeStructurePage() {
       courses: prev.courses.map((c) =>
         c.courseId === courseId
           ? {
-              ...c,
-              years: c.years.map((y, idx) =>
-                idx === yearIndex
-                  ? {
-                      ...y,
-                      tuitionFee,
-                      amount: totalAmount,
-                      paymentOptions:
-                        totalAmount > 0
-                          ? [
-                              buildFullPaymentOption(
-                                totalAmount,
-                                tuitionFee,
-                                year.otherFee,
-                                todayStr(),
-                                prev.instituteId
-                              ),
-                            ]
-                          : [],
-                    }
-                  : y
-              ),
-            }
+            ...c,
+            years: c.years.map((y, idx) =>
+              idx === yearIndex
+                ? {
+                  ...y,
+                  tuitionFee,
+                  amount: totalAmount,
+                  paymentOptions:
+                    totalAmount > 0
+                      ? [
+                        buildFullPaymentOption(
+                          totalAmount,
+                          tuitionFee,
+                          year.otherFee,
+                          todayStr(),
+                          prev.instituteId
+                        ),
+                      ]
+                      : [],
+                }
+                : y
+            ),
+          }
           : c
       ),
     }));
@@ -871,29 +874,29 @@ export default function FeeStructurePage() {
       courses: prev.courses.map((c) =>
         c.courseId === courseId
           ? {
-              ...c,
-              years: c.years.map((y, idx) =>
-                idx === yearIndex
-                  ? {
-                      ...y,
-                      otherFee,
-                      amount: totalAmount,
-                      paymentOptions:
-                        totalAmount > 0
-                          ? [
-                              buildFullPaymentOption(
-                                totalAmount,
-                                year.tuitionFee,
-                                otherFee,
-                                todayStr(),
-                                prev.instituteId
-                              ),
-                            ]
-                          : [],
-                    }
-                  : y
-              ),
-            }
+            ...c,
+            years: c.years.map((y, idx) =>
+              idx === yearIndex
+                ? {
+                  ...y,
+                  otherFee,
+                  amount: totalAmount,
+                  paymentOptions:
+                    totalAmount > 0
+                      ? [
+                        buildFullPaymentOption(
+                          totalAmount,
+                          year.tuitionFee,
+                          otherFee,
+                          todayStr(),
+                          prev.instituteId
+                        ),
+                      ]
+                      : [],
+                }
+                : y
+            ),
+          }
           : c
       ),
     }));
@@ -909,13 +912,13 @@ export default function FeeStructurePage() {
       courses: prev.courses.map((c) =>
         c.courseId === courseId
           ? {
-              ...c,
-              years: c.years.map((y, idx) =>
-                idx === yearIndex
-                  ? { ...y, otherFeeDescription: description }
-                  : y
-              ),
-            }
+            ...c,
+            years: c.years.map((y, idx) =>
+              idx === yearIndex
+                ? { ...y, otherFeeDescription: description }
+                : y
+            ),
+          }
           : c
       ),
     }));
@@ -927,19 +930,19 @@ export default function FeeStructurePage() {
       courses: prev.courses.map((c) =>
         c.courseId === courseId
           ? {
-              ...c,
-              years: [
-                ...c.years,
-                {
-                  year: String(c.years.length + 1),
-                  amount: 0,
-                  tuitionFee: 0,
-                  otherFee: 0,
-                  otherFeeDescription: "",
-                  paymentOptions: [],
-                },
-              ],
-            }
+            ...c,
+            years: [
+              ...c.years,
+              {
+                year: String(c.years.length + 1),
+                amount: 0,
+                tuitionFee: 0,
+                otherFee: 0,
+                otherFeeDescription: "",
+                paymentOptions: [],
+              },
+            ],
+          }
           : c
       ),
     }));
@@ -1106,8 +1109,7 @@ export default function FeeStructurePage() {
         }
         if (year.tuitionFee + year.otherFee !== year.amount) {
           toast.error(
-            `Tuition + Other must equal total for ${
-              course.courseName
+            `Tuition + Other must equal total for ${course.courseName
             } - ${getYearDisplay(year.year)}`
           );
           hasError = true;
@@ -1118,8 +1120,7 @@ export default function FeeStructurePage() {
         );
         if (!hasFull) {
           toast.error(
-            `Full payment option missing for ${
-              course.courseName
+            `Full payment option missing for ${course.courseName
             } - ${getYearDisplay(year.year)}`
           );
           hasError = true;
@@ -1259,11 +1260,10 @@ export default function FeeStructurePage() {
                       <button
                         key={count}
                         onClick={() => togglePlan(count)}
-                        className={`px-4 py-2 rounded-lg transition ${
-                          active
+                        className={`px-4 py-2 rounded-lg transition ${active
                             ? "bg-blue-600 text-white"
                             : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                        }`}
+                          }`}
                       >
                         {count} Installments
                       </button>
@@ -1386,11 +1386,11 @@ export default function FeeStructurePage() {
                                 {plan.tuitionFees[index] +
                                   plan.otherFees[index] !==
                                   plan.amounts[index] && (
-                                  <span className="text-red-500">
-                                    ⚠️ Tuition + Other must equal installment
-                                    amount
-                                  </span>
-                                )}
+                                    <span className="text-red-500">
+                                      ⚠️ Tuition + Other must equal installment
+                                      amount
+                                    </span>
+                                  )}
                                 {plan.tuitionFees[index] +
                                   plan.otherFees[index] ===
                                   plan.amounts[index] &&
@@ -1409,9 +1409,8 @@ export default function FeeStructurePage() {
                             Plan Total:
                           </span>
                           <span
-                            className={`font-bold ${
-                              matches ? "text-green-600" : "text-red-600"
-                            }`}
+                            className={`font-bold ${matches ? "text-green-600" : "text-red-600"
+                              }`}
                           >
                             ₹{planTotal}
                             {!matches && (
@@ -1798,12 +1797,11 @@ export default function FeeStructurePage() {
                                           >
                                             <div className="flex items-center gap-1 flex-wrap">
                                               <span
-                                                className={`inline-block w-2 h-2 rounded-full ${
-                                                  option.type ===
-                                                  "full_payment"
+                                                className={`inline-block w-2 h-2 rounded-full ${option.type ===
+                                                    "full_payment"
                                                     ? "bg-green-500"
                                                     : "bg-blue-500"
-                                                }`}
+                                                  }`}
                                               ></span>
                                               <span className="font-medium">
                                                 {option.name}
@@ -2011,9 +2009,8 @@ export default function FeeStructurePage() {
             <button
               onClick={handleSaveAll}
               disabled={isLoading}
-              className={`px-6 py-3 bg-gradient-to-b from-gray-300 to-gray-400 text-white text-sm rounded-lg hover:opacity-90 transition shadow-md font-semibold ${
-                isLoading ? "opacity-50 cursor-not-allowed" : ""
-              }`}
+              className={`px-6 py-3 bg-gradient-to-b from-gray-300 to-gray-400 text-white text-sm rounded-lg hover:opacity-90 transition shadow-md font-semibold ${isLoading ? "opacity-50 cursor-not-allowed" : ""
+                }`}
             >
               {isLoading
                 ? "Saving..."

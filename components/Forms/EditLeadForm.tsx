@@ -41,6 +41,7 @@ export default function EditLeadPage() {
     dateOfBirth: "",
     country: "",
     state: "",
+    email: "",
     city: "",
     status: "New",
     communication: "",
@@ -70,7 +71,7 @@ export default function EditLeadPage() {
     { value: "offline", label: "Offline" },
     { value: "online", label: "Online" },
     { value: "application", label: "Application" },
-     { value: "sm-26-paid", label: "SM-26-Paid" },
+    { value: "sm-26-paid", label: "SM-26-Paid" },
   ];
 
   const communicationOptions: OptionType[] = [
@@ -78,7 +79,7 @@ export default function EditLeadPage() {
     { value: "Offline", label: "Offline" },
     { value: "Online", label: "Online" },
     { value: "Phone", label: "Phone" },
-  
+
   ];
   const isValidAge = (dob: string, minAge: number) => {
     const birthDate = new Date(dob);
@@ -157,6 +158,9 @@ export default function EditLeadPage() {
       newErrors.phoneNumber = "Phone number is required";
     } else if (!/^[0-9]{10}$/.test(form.phoneNumber)) {
       newErrors.phoneNumber = "Enter valid 10 digit phone number";
+    }
+    if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+      newErrors.email = "Enter a valid email address";
     }
     if (isCustomMedium && !customMedium.trim()) {
       newErrors.medium = "Please enter the medium source name";
@@ -382,11 +386,12 @@ export default function EditLeadPage() {
         ? customMedium.trim()
         : (form.medium ?? "").trim();
 
-      // ✅ Always send `medium` so backend can clear it when empty
-      await updateLead(id as string, {
-        ...form,
-        medium: finalMedium,
-      });
+      const payload: Partial<Lead> = { ...form, medium: finalMedium };
+      if (!payload.email || !String(payload.email).trim()) {
+        delete payload.email;   // don't overwrite existing DB email with empty string
+      }
+
+      await updateLead(id as string, payload);
 
       toast.success("Lead updated successfully!");
       router.push("/leads");
@@ -518,7 +523,23 @@ export default function EditLeadPage() {
             </span>
           )}
         </div>
-
+        {/* Email (optional) */}
+        <div className="flex flex-col">
+          <label className="text-sm font-semibold mb-1">Email</label>
+          <input
+            type="email"
+            name="email"
+            value={form.email || ""}
+            onChange={handleChange}
+            placeholder="Enter email (optional)"
+            className={`${inputClass} ${errors.email ? "border-red-500 focus:ring-red-500" : ""}`}
+          />
+          {errors.email && (
+            <span className="text-red-500 text-xs mt-1">
+              {errors.email}
+            </span>
+          )}
+        </div>
         {/* DOB */}
         <div className="flex flex-col">
           <label className="text-sm font-semibold mb-1">Date of Birth </label>

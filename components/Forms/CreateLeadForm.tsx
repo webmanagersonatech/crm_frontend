@@ -60,7 +60,9 @@ export default function CreateLeadForm({
         } else if (!/^[0-9]{10}$/.test(form.phoneNumber)) {
             newErrors.phoneNumber = "Enter valid 10 digit phone number";
         }
-
+        if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+            newErrors.email = "Enter a valid email address";
+        }
         if (form.dateOfBirth) {
             if (!isValidAge(form.dateOfBirth, applicantAge)) {
                 newErrors.dateOfBirth = `Must be at least ${applicantAge} years old`;
@@ -94,6 +96,7 @@ export default function CreateLeadForm({
         dateOfBirth: "",
         country: "",
         state: "",
+        email: "",
         city: "",
         status: "New",
         communication: "",
@@ -162,6 +165,7 @@ export default function CreateLeadForm({
                 candidateName,
                 ugDegree: "", // optional
                 phoneNumber: personal["Contact Number"] || "",
+                email: personal["Email"] || personal["Email Address"] || prev.email || "",
                 dateOfBirth: personal["Date of Birth"] || "",
                 country,
                 state,
@@ -504,6 +508,10 @@ export default function CreateLeadForm({
                 payload.medium = finalMedium;
             }
 
+            if (!payload.email || !String(payload.email).trim()) {
+                delete payload.email;
+            }
+
             await createLead(payload);
 
             toast.success("Lead created successfully!");
@@ -667,6 +675,24 @@ export default function CreateLeadForm({
                     {errors.phoneNumber && (
                         <span className="text-red-500 text-xs mt-1">
                             {errors.phoneNumber}
+                        </span>
+                    )}
+                </div>
+
+                {/* Email (optional) */}
+                <div className="flex flex-col">
+                    <label className="text-sm font-semibold mb-1">Email</label>
+                    <input
+                        type="email"
+                        name="email"
+                        value={form.email || ""}
+                        onChange={handleChange}
+                        placeholder="Enter email (optional)"
+                        className={`${inputClass} ${errors.email ? "border-red-500 focus:ring-red-500" : ""}`}
+                    />
+                    {errors.email && (
+                        <span className="text-red-500 text-xs mt-1">
+                            {errors.email}
                         </span>
                     )}
                 </div>
