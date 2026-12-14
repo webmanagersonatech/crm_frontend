@@ -17,9 +17,28 @@ export default function DashboardLayout({
   const [collapsed, setCollapsed] = useState(false); // 👈 NEW
   const [tempAdmin, setTempAdmin] = useState(false);
   const [permissions, setPermissions] = useState<any[]>([]);
+  const [authorized, setAuthorized] = useState(false);
   const pathname = usePathname();
 
+  // Auth guard: no token means no protected page. Runs on every route change,
+  // on browser Back (pageshow) and on logout from another tab (storage).
   useEffect(() => {
+    const checkAuth = () => {
+      const hasToken = !!localStorage.getItem("token");
+      setAuthorized(hasToken);
+      if (!hasToken) window.location.replace("/");
+    };
+    checkAuth();
+    window.addEventListener("pageshow", checkAuth);
+    window.addEventListener("storage", checkAuth);
+    return () => {
+      window.removeEventListener("pageshow", checkAuth);
+      window.removeEventListener("storage", checkAuth);
+    };
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!authorized) return;
     const fetchTempAccess = async () => {
       try {
         const res = await getTempAdminAccessRequest();
@@ -30,12 +49,14 @@ export default function DashboardLayout({
       }
     };
     fetchTempAccess();
-  }, []);
+  }, [authorized]);
 
   // Close mobile sidebar on route change
   useEffect(() => {
     setSidebarOpen(false);
   }, [pathname]);
+
+  if (!authorized) return null;
 
   return (
     <div className="min-h-screen w-full bg-gray-100 dark:bg-neutral-950">

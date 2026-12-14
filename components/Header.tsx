@@ -115,23 +115,10 @@ export default function Header({ onMenuOpen, tempAdmin }: HeaderProps) {
 
   /* ---------- logout ---------- */
   const handleLogout = () => {
-    try {
-      localStorage.removeItem("token");
-      localStorage.clear();
-      const toastId = toast.loading("Logging out...");
-      setTimeout(() => {
-        toast.update(toastId, {
-          render: "Logged out successfully",
-          type: "success",
-          isLoading: false,
-          autoClose: 2000,
-        });
-        setTimeout(() => router.replace("/"), 500);
-      }, 500);
-    } catch (error) {
-      console.error("Logout failed:", error);
-      toast.error("Something went wrong during logout");
-    }
+    localStorage.clear();
+    // Full page load (not router.replace): drops all page state, so it works
+    // the same from every sub-page.
+    window.location.replace("/");
   };
 
   /* ---------- helpers ---------- */
