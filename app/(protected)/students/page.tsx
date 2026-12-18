@@ -31,6 +31,7 @@ import { deleteStudentRequest, toggleStudentStatusRequest, exportStudentsRequest
 import { motion, AnimatePresence } from "framer-motion";
 import { Country, State, City } from "country-state-city";
 import ManualPaymentDialog from "@/components/ManualPaymentDialog";
+import BulkProgramChangeDialog from "@/components/BulkProgramChangeDialog";
 
 
 interface Sibling {
@@ -122,6 +123,7 @@ export default function StudentsPage() {
   const [viewOpen, setViewOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [bulkProgramOpen, setBulkProgramOpen] = useState(false);
 
   const [confirmType, setConfirmType] = useState<"delete" | "toggle" | null>(
     null
@@ -754,6 +756,16 @@ export default function StudentsPage() {
               <span className="hidden sm:inline">Customize Columns</span>
             </button>
 
+            {(role === "superadmin" || role === "admin") && (
+              <button
+                onClick={() => setBulkProgramOpen(true)}
+                className="flex items-center gap-1 bg-gradient-to-b from-orange-500 to-orange-600 text-white px-3 py-2 text-sm rounded-md order-1"
+              >
+                <GraduationCap className="w-4 h-4" />
+                <span className="hidden sm:inline">Bulk Change Program</span>
+              </button>
+            )}
+
             {/* Right side - Show entries and Export */}
             <div className="flex items-center gap-2 order-2 ml-auto">
               <div className="hidden sm:flex items-center gap-2">
@@ -1274,6 +1286,15 @@ export default function StudentsPage() {
           }, 300);
         }}
         loading={exportLoading}
+      />
+
+      <BulkProgramChangeDialog
+        open={bulkProgramOpen}
+        role={role}
+        institutions={institutions}
+        ownPrograms={programs}
+        onClose={() => setBulkProgramOpen(false)}
+        onSuccess={() => fetchStudents()}
       />
 
       <ColumnCustomizeDialog

@@ -11,6 +11,7 @@ import {
 } from "@/app/lib/request/feeconfigurationRoutes";
 import { getSettingsByInstitute } from "@/app/lib/request/settingRequest";
 import { FaCreditCard, FaTimes } from "react-icons/fa";
+import { todayIST, toISTDateString } from "@/app/lib/istDate";
 
 /* -------------------- Types -------------------- */
 
@@ -77,7 +78,7 @@ const INSTALLMENT_COUNT_OPTIONS = [2, 3, 4, 5, 6];
 
 /* -------------------- Helpers -------------------- */
 
-const todayStr = () => new Date().toISOString().split("T")[0];
+const todayStr = () => todayIST();
 
 function generateAcademicYearOptions(
   futureRange = 3,       // how many years ahead to show
@@ -108,7 +109,7 @@ function formatDateForInput(dateString: string): string {
   try {
     const date = new Date(dateString);
     if (isNaN(date.getTime())) return todayStr();
-    return date.toISOString().split("T")[0];
+    return toISTDateString(date);
   } catch {
     return todayStr();
   }

@@ -12,6 +12,7 @@ import { getSettingsByInstitute } from "@/app/lib/request/settingRequest"
 import SignatureCanvas from 'react-signature-canvas';
 import { getLeadsByPhone } from "@/app/lib/request/leadRequest";
 import { Country, State, City } from "country-state-city"
+import { toISTDateString } from "@/app/lib/istDate";
 
 
 interface OptionType {
@@ -338,7 +339,7 @@ export default function AddApplicationForm({
         // Set default date to today
         if (!formData["Date "] || formData["Date "].trim() === "") {
             const today = new Date();
-            updates["Date "] = today.toISOString().split('T')[0];
+            updates["Date "] = toISTDateString(today);
         }
 
         // Apply all updates at once

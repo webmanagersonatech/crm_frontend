@@ -41,6 +41,7 @@ interface Entry {
 /* ───────── Helpers ───────── */
 
 const MAX_INSTALLMENTS = 5;
+const DEFAULT_INSTALLMENT_COUNT = 3;
 
 /** Only this institute gets the Vijayadashami preset option. */
 const VIJAY_DASHAMI_INSTITUTE_ID = "INS-3-ZXYXKM";
@@ -341,6 +342,51 @@ const rebuildInstallment = (
   };
 };
 
+/** Re-split an installment plan evenly so it has `target` installments. */
+const padInstallments = (
+  list: NormalizedInstallment[],
+  target: number,
+  fallbackConcPct: number
+): NormalizedInstallment[] => {
+  if (list.length === 0 || list.length >= target) return list;
+  if (list.some((i) => i.status === "paid")) return list;
+
+  const totalTuition = list.reduce((s, i) => s + Number(i.tuitionFee || 0), 0);
+  const totalOther = list.reduce((s, i) => s + Number(i.otherFee || 0), 0);
+  const concPct = Number(list[0]?.concessionPercentage ?? fallbackConcPct);
+
+  const tuitionParts = splitEvenly(totalTuition, target);
+  const otherParts = splitEvenly(totalOther, target);
+
+  const result = list.map((inst, idx) =>
+    rebuildInstallment(inst, tuitionParts[idx], otherParts[idx], concPct)
+  );
+
+  const lastDue = list[list.length - 1]?.dueDate;
+  let nextNumber = Math.max(0, ...list.map((i) => i.number));
+  for (let idx = list.length; idx < target; idx++) {
+    nextNumber += 1;
+    const t = tuitionParts[idx];
+    const o = otherParts[idx];
+    const conc = round2((t * concPct) / 100);
+    result.push({
+      number: nextNumber,
+      amount: 0,
+      tuitionFee: t,
+      otherFee: o,
+      concessionPercentage: concPct,
+      tuitionConcession: conc,
+      otherFeeConcession: 0,
+      payableAmount: round2(t - conc + o),
+      appliedNow: 0,
+      dueDate: lastDue || new Date().toISOString(),
+      status: "pending",
+      paidAmount: 0,
+    } as NormalizedInstallment);
+  }
+  return result;
+};
+
 export default function GivenAmountDialog({
   open,
   studentId,
@@ -370,12 +416,13 @@ export default function GivenAmountDialog({
   }>({
     paymentOptionId: null,
     paymentMode: null,
-    allowedInstallmentCount: 2,
+    allowedInstallmentCount: DEFAULT_INSTALLMENT_COUNT,
   });
 
-  const [selectedOptionType, setSelectedOptionType] = useState<
-    "full_payment" | "installment"
-  >("installment");
+  // null = the user has not chosen yet (nothing is pre-selected)
+  const [userOptionType, setUserOptionType] = useState<
+    "full_payment" | "installment" | null
+  >(null);
 
   const [workingInstallments, setWorkingInstallments] = useState<
     NormalizedInstallment[]
@@ -411,9 +458,9 @@ export default function GivenAmountDialog({
     setConcessionMeta({
       paymentOptionId: null,
       paymentMode: null,
-      allowedInstallmentCount: 2,
+      allowedInstallmentCount: DEFAULT_INSTALLMENT_COUNT,
     });
-    setSelectedOptionType("installment");
+    setUserOptionType(null);
 
     if (studentId) loadData(studentId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -456,10 +503,9 @@ export default function GivenAmountDialog({
             paymentOptionId: fc.paymentOptionId ?? null,
             paymentMode: mode,
             allowedInstallmentCount:
-              Number(fc.allowedInstallmentCount ?? 2) || 2,
+              Number(fc.allowedInstallmentCount ?? DEFAULT_INSTALLMENT_COUNT) ||
+              DEFAULT_INSTALLMENT_COUNT,
           });
-
-          if (mode) setSelectedOptionType(mode);
         }
       }
     } catch (err: any) {
@@ -607,10 +653,19 @@ export default function GivenAmountDialog({
     (o) => o.type === "installment"
   );
 
-  const baseOption: NormalizedOption | null =
-    availableOptions.find((o) => o.type === selectedOptionType) ||
-    availableOptions[0] ||
-    null;
+  // An already-saved plan (snapshot) keeps its type; otherwise the user must pick.
+  const selectedOptionType: "full_payment" | "installment" | null =
+    userOptionType ??
+    (hasSnapshot ? availableOptions[0]?.type ?? null : null);
+
+  const baseOption: NormalizedOption | null = selectedOptionType
+    ? availableOptions.find((o) => o.type === selectedOptionType) || null
+    : null;
+
+  // Forget the previous choice when another year is selected
+  useEffect(() => {
+    setUserOptionType(null);
+  }, [year]);
 
   const seedKey = useMemo(() => {
     if (!baseOption) return "";
@@ -638,7 +693,18 @@ export default function GivenAmountDialog({
       setWorkingInstallments([]);
       return;
     }
-    setWorkingInstallments(baseOption.installments.map((i) => ({ ...i })));
+    let seeded = baseOption.installments.map((i) => ({ ...i }));
+    if (baseOption.type === "installment" && !hasSnapshot) {
+      seeded = padInstallments(
+        seeded,
+        Math.min(
+          concessionMeta.allowedInstallmentCount || DEFAULT_INSTALLMENT_COUNT,
+          MAX_INSTALLMENTS
+        ),
+        concessionPercentage
+      );
+    }
+    setWorkingInstallments(seeded);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seedKey]);
 
@@ -1020,6 +1086,10 @@ export default function GivenAmountDialog({
 
     if (!studentId) return toast.error("Student not selected");
     if (!year) return toast.error("Please select year");
+
+    if (!selectedOptionType) {
+      return toast.error("Please select Full Payment or Installment");
+    }
 
     if (!activeOption) {
       return toast.error("Payment option not available");
@@ -1482,7 +1552,7 @@ export default function GivenAmountDialog({
                             <button
                               type="button"
                               onClick={() =>
-                                setSelectedOptionType("full_payment")
+                                setUserOptionType("full_payment")
                               }
                               disabled={allPaid}
                               className={`px-4 py-1.5 text-xs font-medium rounded-md transition ${
@@ -1498,7 +1568,7 @@ export default function GivenAmountDialog({
                             <button
                               type="button"
                               onClick={() =>
-                                setSelectedOptionType("installment")
+                                setUserOptionType("installment")
                               }
                               disabled={allPaid}
                               className={`px-4 py-1.5 text-xs font-medium rounded-md transition ${
@@ -1511,6 +1581,11 @@ export default function GivenAmountDialog({
                             </button>
                           )}
                         </div>
+                        {!selectedOptionType && (
+                          <p className="mt-1 text-[11px] text-amber-600">
+                            Please select Full Payment or Installment to continue.
+                          </p>
+                        )}
                         {activeOption && (
                           <p className="mt-1 text-[10px] text-gray-500">
                             {activeOption.name}

@@ -103,6 +103,7 @@ const allItems: MenuItem[] = [
     submenu: [
       { href: "/payments/application-payment", label: "Application Payment", icon: Receipt },
       { href: "/payments/advance-token-amount", label: "Advance Token Amount", icon: CreditCard },
+      { href: "/payments/tuition-fee", label: "Tuition Fee", icon: GraduationCap },
     ],
   },
   { href: "/leads", label: "Leads Manager", icon: UserPlus },

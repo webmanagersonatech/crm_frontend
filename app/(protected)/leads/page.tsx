@@ -20,6 +20,7 @@ import BulkLeadGenerator from "@/components/oko";
 import DuplicatePopup from "@/components/DuplicatePopup";
 import LeadFunnel from "@/components/LeadFunnel";
 import AsyncSelect from "react-select/async";
+import { todayIST } from "@/app/lib/istDate";
 
 
 
@@ -1623,7 +1624,7 @@ export default function LeadsPage() {
               <input
                 type="date"
                 value={statusUpdateData.followUpDate || ""}
-                min={new Date().toISOString().split("T")[0]}
+                min={todayIST()}
                 onChange={(e) =>
                   setStatusUpdateData(prev => ({
                     ...prev,

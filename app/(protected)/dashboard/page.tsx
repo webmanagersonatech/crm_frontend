@@ -48,6 +48,7 @@ import { getDashboardData, getNewAndFollowupLeads } from "@/app/lib/request/dash
 import { getActiveInstitutions } from "@/app/lib/request/institutionRequest";
 import { getaccesscontrol } from "@/app/lib/request/permissionRequest";
 import DuplicatePopup from "@/components/DuplicatePopup";
+import { todayIST, istDaysAgo } from "@/app/lib/istDate";
 
 interface OptionType {
   value: string;
@@ -155,7 +156,7 @@ const fmtFull = (d?: string) =>
 
 const pct = (v: number, total: number) => (total > 0 ? Math.round((v / total) * 100) : 0);
 
-const todayISO = () => new Date().toISOString().split("T")[0];
+const todayISO = () => todayIST();
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -194,9 +195,7 @@ export default function DashboardPage() {
   const isSuper = userRole === "superadmin";
 
   const getDate = (daysAgo: number) => {
-    const d = new Date();
-    d.setDate(d.getDate() - daysAgo);
-    return d.toISOString().split("T")[0];
+    return istDaysAgo(daysAgo);
   };
 
   /* ---------- date range ---------- */

@@ -9,6 +9,7 @@ import { getLeadById, updateLead, Lead, getMediumSources } from "@/app/lib/reque
 import { getActiveInstitutions } from "@/app/lib/request/institutionRequest";
 import { getSettingsByInstitute } from "@/app/lib/request/settingRequest";
 import { Country, State, City } from "country-state-city";
+import { todayIST, toISTDateString } from "@/app/lib/istDate";
 
 interface OptionType {
   value: string;
@@ -250,7 +251,7 @@ export default function EditLeadPage() {
         const data = await getLeadById(id as string);
 
         const normalizeDate = (date: any) =>
-          date ? new Date(date).toISOString().split("T")[0] : "";
+          date ? toISTDateString(date) : "";
 
         const { counsellorName, ...rest } = data;
 
@@ -702,7 +703,7 @@ export default function EditLeadPage() {
             type="date"
             name="followUpDate"
             value={form.followUpDate || ""}
-            min={new Date().toISOString().split("T")[0]} // allow today & future
+            min={todayIST()} // allow today & future
             onChange={handleChange}
             className={`${inputClass} ${errors.followUpDate ? "border-red-500 focus:ring-red-500" : ""}`}
           />

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { getFeeConfigurationByAdmin, createManualPayment } from "@/app/lib/request/feeconfigurationRoutes";
 import { toast } from "react-toastify";
+import { todayIST } from "@/app/lib/istDate";
 
 interface ManualPaymentDialogProps {
     open: boolean;
@@ -95,7 +96,7 @@ export default function ManualPaymentDialog({
     const [transactionId, setTransactionId] = useState<string>("");
     const [selectedUnpaidYear, setSelectedUnpaidYear] = useState<number | null>(null);
     const [remarks, setRemarks] = useState<string>("");
-    const [paymentDate, setPaymentDate] = useState<string>(new Date().toISOString().split('T')[0]);
+    const [paymentDate, setPaymentDate] = useState<string>(todayIST());
     const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'full_payment' | 'installment'>('full_payment');
     const [isSelectedPaid, setIsSelectedPaid] = useState<boolean>(false);
 
@@ -231,7 +232,7 @@ export default function ManualPaymentDialog({
                 // Reset form
                 setTransactionId('');
                 setRemarks('');
-                setPaymentDate(new Date().toISOString().split('T')[0]);
+                setPaymentDate(todayIST());
 
                 // Auto-select next unpaid installment
                 if (feeData.years?.length > 0) {

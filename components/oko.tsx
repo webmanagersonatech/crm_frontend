@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toISTDateString } from "@/app/lib/istDate";
 
 export default function BulkLeadGenerator() {
     const [count, setCount] = useState(300);
@@ -46,7 +47,7 @@ export default function BulkLeadGenerator() {
             const date = new Date(
                 start.getTime() + Math.random() * (end.getTime() - start.getTime())
             );
-            return date.toISOString().split("T")[0];
+            return toISTDateString(date);
         };
 
         const generatePhone = () => {

@@ -18,6 +18,7 @@ interface OptionType {
 type CourseType = {
   name: string
   courseId: string
+  totalYears?: number // optional; falls back to the institute-wide Total Course Years
 }
 type PaymentMethod = 'razorpay' | 'instamojo' | ''
 
@@ -37,6 +38,7 @@ export default function SettingsPage() {
   })
   const [courseInput, setCourseInput] = useState('')
   const [courseIdInput, setCourseIdInput] = useState('')
+  const [courseTotalYearsInput, setCourseTotalYearsInput] = useState<number | ''>('')
   const [customCourses, setCustomCourses] = useState<CourseType[]>([])
   const [editingCourseIndex, setEditingCourseIndex] = useState<number | null>(null)
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('')
@@ -180,9 +182,17 @@ export default function SettingsPage() {
       return toast.error('Course ID must be unique')
     }
 
-    setCustomCourses((prev) => [...prev, { name, courseId: id }])
+    setCustomCourses((prev) => [
+      ...prev,
+      {
+        name,
+        courseId: id,
+        ...(courseTotalYearsInput !== '' ? { totalYears: Number(courseTotalYearsInput) } : {})
+      }
+    ])
     setCourseInput('')
     setCourseIdInput('')
+    setCourseTotalYearsInput('')
     setEditingCourseIndex(null)
     toast.success('Course added')
   }
@@ -209,10 +219,15 @@ export default function SettingsPage() {
     }
 
     const updatedCourses = [...customCourses]
-    updatedCourses[editingCourseIndex] = { name, courseId: id }
+    updatedCourses[editingCourseIndex] = {
+      name,
+      courseId: id,
+      ...(courseTotalYearsInput !== '' ? { totalYears: Number(courseTotalYearsInput) } : {})
+    }
     setCustomCourses(updatedCourses)
     setCourseInput('')
     setCourseIdInput('')
+    setCourseTotalYearsInput('')
     setEditingCourseIndex(null)
     toast.success('Course updated')
   }
@@ -221,6 +236,7 @@ export default function SettingsPage() {
     const course = customCourses[index]
     setCourseInput(course.name)
     setCourseIdInput(course.courseId)
+    setCourseTotalYearsInput(course.totalYears ?? '')
     setEditingCourseIndex(index)
   }
 
@@ -229,6 +245,7 @@ export default function SettingsPage() {
     if (editingCourseIndex === index) {
       setCourseInput('')
       setCourseIdInput('')
+      setCourseTotalYearsInput('')
       setEditingCourseIndex(null)
     }
   }
@@ -236,6 +253,7 @@ export default function SettingsPage() {
   const handleCancelEdit = () => {
     setCourseInput('')
     setCourseIdInput('')
+    setCourseTotalYearsInput('')
     setEditingCourseIndex(null)
   }
 
@@ -534,6 +552,21 @@ export default function SettingsPage() {
                 disabled={editingCourseIndex !== null}
                 maxLength={10}
               />
+              <select
+                className="border rounded px-3 py-2 text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 outline-none sm:w-52"
+                value={courseTotalYearsInput}
+                onChange={(e) =>
+                  setCourseTotalYearsInput(e.target.value === '' ? '' : Number(e.target.value))
+                }
+                title="Optional. If not selected, the Total Course Years above is used."
+              >
+                <option value="">Total Years (optional)</option>
+                {[1, 2, 3, 4, 5, 6].map((y) => (
+                  <option key={y} value={y}>
+                    {y} {y === 1 ? 'Year' : 'Years'}
+                  </option>
+                ))}
+              </select>
               {editingCourseIndex !== null ? (
                 <div className="flex gap-2">
                   <button
@@ -574,6 +607,9 @@ export default function SettingsPage() {
                       <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                         Course ID
                       </th>
+                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Total Years
+                      </th>
                       <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                         Actions
                       </th>
@@ -587,6 +623,15 @@ export default function SettingsPage() {
                         </td>
                         <td className="px-4 py-2 text-sm text-gray-500 font-mono">
                           {course.courseId}
+                        </td>
+                        <td className="px-4 py-2 text-sm text-gray-700">
+                          {course.totalYears ? (
+                            `${course.totalYears} ${course.totalYears === 1 ? 'Year' : 'Years'}`
+                          ) : (
+                            <span className="text-gray-400">
+                              Default{courseYears ? ` (${courseYears})` : ''}
+                            </span>
+                          )}
                         </td>
                         <td className="px-4 py-2 text-right text-sm font-medium">
                           <button

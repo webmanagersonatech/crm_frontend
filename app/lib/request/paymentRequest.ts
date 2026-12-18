@@ -405,6 +405,350 @@ export async function exportPaidAdvanceTokenPayments(
 }
 
 // ======================================================
+// TUITION FEE (Fee Collection + Payment History)
+// ======================================================
+export type TuitionGateway = PaymentGateway | "manual";
+export type CollectionStatus = "cleared" | "partial" | "pending";
+
+export interface TuitionStudent {
+  _id: string;
+  studentId?: string;
+  firstname?: string;
+  lastname?: string;
+  email?: string;
+  mobileNo?: string;
+  username?: string;
+}
+
+export interface TuitionInstitute {
+  _id: string;
+  instituteId?: string;
+  name?: string;
+}
+
+export interface TuitionInstallmentRow {
+  number: number;
+  amount: number;
+  payableAmount: number;
+  appliedNow: number;
+  dueDate?: string;
+  status: "pending" | "paid" | "partial" | "overdue";
+  paidAmount: number;
+  paidDate?: string;
+}
+
+export interface TuitionCollectionPayment {
+  _id: string;
+  amount: number;
+  gstAmount: number;
+  totalAmount: number;
+  gateway: TuitionGateway;
+  installmentNumber?: number;
+  orderId?: string;
+  paymentId?: string;
+  paidDate?: string;
+  createdAt?: string;
+  remarks?: string;
+}
+
+export interface TuitionGivenEntry {
+  date: string;
+  amount: number;
+  description?: string;
+}
+
+export interface TuitionCollectionRow {
+  _id: string;
+  studentObjectId: string;
+  studentCode?: string;
+  student: TuitionStudent | null;
+  institute: TuitionInstitute | null;
+  instituteId: string;
+  programId?: string;
+  courseName: string;
+  year: number;
+  academicYear?: string;
+  paymentOptionId: string;
+  paymentOptionName: string;
+  paymentOptionType: string;
+
+  tuitionFee: number;
+  otherFee: number;
+  tuitionConcession: number;
+  otherFeeConcession: number;
+  concessionPercentage: number;
+  concessionName: string;
+
+  /** Total tuition amount payable after concession */
+  netPayable: number;
+  paidOnline: number;
+  paidManual: number;
+  /** Manually entered ("given") amount */
+  enteredAmount: number;
+  collected: number;
+  balance: number;
+  collectionStatus: CollectionStatus;
+
+  installments: TuitionInstallmentRow[];
+  givenEntries: TuitionGivenEntry[];
+  payments: TuitionCollectionPayment[];
+
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TuitionCollectionSummary {
+  totalStudents: number;
+  totalNetPayable: number;
+  totalPaidOnline: number;
+  totalPaidManual: number;
+  totalEntered: number;
+  totalCollected: number;
+  totalBalance: number;
+  clearedCount: number;
+  partialCount: number;
+  pendingCount: number;
+}
+
+export interface GetTuitionCollectionParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  academicYear?: string;
+  programId?: string;
+  year?: string;
+  status?: CollectionStatus | "due" | "all";
+  instituteId?: string;
+}
+
+export interface TuitionCollectionResponse
+  extends PaginatedResponse<TuitionCollectionRow> {
+  summary: TuitionCollectionSummary;
+}
+
+export interface TuitionHistoryRow {
+  _id: string;
+  studentId: string;
+  instituteId: string;
+  student: TuitionStudent | null;
+  institute: TuitionInstitute | null;
+  courseId: string;
+  courseName: string;
+  academicYear: string;
+  year: string;
+  installmentNumber: number;
+  paymentOptionName?: string;
+  paymentType?: string;
+  originalAmount: number;
+  concessionAmount?: number;
+  amount: number;
+  gstAmount: number;
+  totalAmount: number;
+  orderId: string;
+  paymentId?: string;
+  status: PaymentStatus;
+  gateway: TuitionGateway;
+  isManual: boolean;
+  remarks?: string;
+  recordedBy?: string;
+  paidDate?: string;
+  createdAt: string;
+}
+
+export interface TuitionHistorySummary {
+  totalPaidAmount: number;
+  totalBaseAmount: number;
+  totalGst: number;
+  totalConcession: number;
+  onlineAmount: number;
+  manualAmount: number;
+  onlineCount: number;
+  manualCount: number;
+  totalPaidCount: number;
+}
+
+export interface GetTuitionHistoryParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  startDate?: string;
+  endDate?: string;
+  gateway?: TuitionGateway | "online" | "all";
+  status?: PaymentStatus | "all";
+  academicYear?: string;
+  programId?: string;
+  year?: string;
+  instituteId?: string;
+}
+
+export interface TuitionHistoryResponse
+  extends PaginatedResponse<TuitionHistoryRow> {
+  summary: TuitionHistorySummary;
+}
+
+const buildQuery = (params: Record<string, unknown> | undefined) => {
+  const q = new URLSearchParams();
+  Object.entries(params ?? {}).forEach(([k, v]) => {
+    if (v === undefined || v === null || v === "" || v === "all") return;
+    q.append(k, String(v));
+  });
+  return q.toString();
+};
+
+export async function getTuitionCollection(
+  params?: GetTuitionCollectionParams
+): Promise<TuitionCollectionResponse> {
+  try {
+    const response = await api.get<TuitionCollectionResponse>(
+      `/tuition-fee/admin/collection?${buildQuery(params as Record<string, unknown>)}`
+    );
+    return response.data;
+  } catch (error: unknown) {
+    throw new Error(extractError(error, "Failed to fetch tuition fee collection."));
+  }
+}
+
+export async function exportTuitionCollection(
+  params?: Omit<GetTuitionCollectionParams, "page" | "limit">
+): Promise<{
+  success: boolean;
+  data: TuitionCollectionRow[];
+  totalCount: number;
+  summary: TuitionCollectionSummary;
+}> {
+  try {
+    const response = await api.get(
+      `/tuition-fee/admin/collection/export?${buildQuery(params as Record<string, unknown>)}`
+    );
+    return response.data;
+  } catch (error: unknown) {
+    throw new Error(extractError(error, "Failed to export tuition fee collection."));
+  }
+}
+
+export async function getTuitionPaymentHistory(
+  params?: GetTuitionHistoryParams
+): Promise<TuitionHistoryResponse> {
+  try {
+    const response = await api.get<TuitionHistoryResponse>(
+      `/tuition-fee/admin/history?${buildQuery(params as Record<string, unknown>)}`
+    );
+    return response.data;
+  } catch (error: unknown) {
+    throw new Error(extractError(error, "Failed to fetch tuition payment history."));
+  }
+}
+
+export async function exportTuitionPaymentHistory(
+  params?: Omit<GetTuitionHistoryParams, "page" | "limit">
+): Promise<{
+  success: boolean;
+  data: TuitionHistoryRow[];
+  totalCount: number;
+  summary: TuitionHistorySummary;
+}> {
+  try {
+    const response = await api.get(
+      `/tuition-fee/admin/history/export?${buildQuery(params as Record<string, unknown>)}`
+    );
+    return response.data;
+  } catch (error: unknown) {
+    throw new Error(extractError(error, "Failed to export tuition payment history."));
+  }
+}
+
+// ----- Filter dropdown options (Academic Year + Program) -----
+export interface TuitionFilterOptions {
+  academicYears: string[];
+  programs: { value: string; label: string }[];
+}
+
+export async function getTuitionFilterOptions(
+  instituteId?: string
+): Promise<TuitionFilterOptions> {
+  try {
+    const response = await api.get<{
+      success: boolean;
+      data: TuitionFilterOptions;
+    }>(`/tuition-fee/admin/filters?${buildQuery({ instituteId })}`);
+    return response.data.data;
+  } catch (error: unknown) {
+    throw new Error(extractError(error, "Failed to load filter options."));
+  }
+}
+
+// ----- Tuition Fee permissions + manual payment CRUD -----
+export interface TuitionPermissions {
+  view: boolean;
+  create: boolean;
+  edit: boolean;
+  delete: boolean;
+  filter: boolean;
+  download: boolean;
+}
+
+export async function getMyTuitionPermissions(): Promise<TuitionPermissions> {
+  try {
+    const response = await api.get<{ success: boolean; data: TuitionPermissions }>(
+      "/tuition-fee/admin/permissions"
+    );
+    return response.data.data;
+  } catch (error: unknown) {
+    throw new Error(extractError(error, "Failed to load permissions."));
+  }
+}
+
+export interface ManualTuitionPaymentPayload {
+  studentId: string; // Student _id
+  year: number;
+  installmentNumber: number;
+  paymentOptionId: string;
+  amount: number;
+  transactionId: string;
+  paymentDate?: string;
+  remarks?: string;
+}
+
+export async function createManualTuitionPayment(
+  payload: ManualTuitionPaymentPayload
+) {
+  try {
+    const response = await api.post("/tuition-fee/manual-payment", payload);
+    return response.data;
+  } catch (error: unknown) {
+    throw new Error(extractError(error, "Failed to record manual payment."));
+  }
+}
+
+export interface UpdateManualTuitionPaymentPayload {
+  amount?: number;
+  transactionId?: string;
+  paymentDate?: string;
+  remarks?: string;
+}
+
+export async function updateManualTuitionPayment(
+  id: string,
+  payload: UpdateManualTuitionPaymentPayload
+) {
+  try {
+    const response = await api.put(`/tuition-fee/admin/payment/${id}`, payload);
+    return response.data;
+  } catch (error: unknown) {
+    throw new Error(extractError(error, "Failed to update manual payment."));
+  }
+}
+
+export async function deleteManualTuitionPayment(id: string) {
+  try {
+    const response = await api.delete(`/tuition-fee/admin/payment/${id}`);
+    return response.data;
+  } catch (error: unknown) {
+    throw new Error(extractError(error, "Failed to delete manual payment."));
+  }
+}
+
+// ======================================================
 // HELPERS
 // ======================================================
 function extractError(error: unknown, fallback: string): string {

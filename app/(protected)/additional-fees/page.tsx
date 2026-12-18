@@ -14,6 +14,7 @@ import {
     getSettingsByInstitute,
 } from '@/app/lib/request/settingRequest'
 import { FaBed, FaPlus, FaTrash, FaCalendarAlt } from 'react-icons/fa'
+import { toISTDateString } from "@/app/lib/istDate";
 
 interface OptionType {
     value: string
@@ -189,7 +190,7 @@ export default function HostelFeeStructurePage() {
                         if (fee.dueDate) {
                             const date = new Date(fee.dueDate);
                             if (!isNaN(date.getTime())) {
-                                dueDateValue = date.toISOString().split('T')[0];
+                                dueDateValue = toISTDateString(date);
                             }
                         }
                         

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { ToastContainer, toast } from "react-toastify";
 import 'react-toastify/dist/ReactToastify.css'
+import AuthSessionGuard from "@/components/AuthSessionGuard";
 
 export const metadata: Metadata = {
   title: "HIKA CRM",
@@ -21,6 +22,7 @@ export default function RootLayout({
             "'Inter', 'Roboto', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif",
         }}
       >
+        <AuthSessionGuard />
         {children}
         <ToastContainer
           position="top-right"

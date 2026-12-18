@@ -758,3 +758,20 @@ export async function deleteStudentRequest(studentId: string) {
 }
 
 export default api;
+
+
+/** 🔁 Bulk change program of students (and their applications) */
+export async function bulkChangeProgramRequest(payload: {
+  instituteId?: string;
+  fromProgramId: string;
+  toProgramId: string;
+  confirmText?: string;
+  dryRun?: boolean;
+}) {
+  try {
+    const response = await api.post("/student/bulk-program-change", payload);
+    return response.data;
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || "Failed to change program.");
+  }
+}

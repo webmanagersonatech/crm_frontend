@@ -45,6 +45,7 @@ export interface Settings {
   courses?: {
     name: string;
     courseId: string;
+    totalYears?: number; // optional course-wise total years
   }[];
   courseYears?: number
   paymentMethod: PaymentMethod

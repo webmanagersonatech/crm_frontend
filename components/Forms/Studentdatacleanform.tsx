@@ -523,6 +523,11 @@ export default function StudentCleanupForm({
                                 <div className="flex flex-col">
                                     <label className="block mb-1 font-medium text-gray-700">
                                         Year <span className="text-red-500">*</span>
+                                        {courseYears > 0 && (
+                                            <span className="ml-2 text-xs font-normal text-gray-500">
+                                                (Program duration: {courseYears} {courseYears === 1 ? "year" : "years"})
+                                            </span>
+                                        )}
                                     </label>
 
                                     <select

@@ -9,6 +9,7 @@ import { createLead, Lead, getMediumSources } from "@/app/lib/request/leadReques
 import { getActiveInstitutions } from "@/app/lib/request/institutionRequest";
 import { getSettingsByInstitute } from "@/app/lib/request/settingRequest";
 import { Country, State, City } from "country-state-city";
+import { todayIST } from "@/app/lib/istDate";
 
 interface OptionType {
     value: string;
@@ -861,7 +862,7 @@ export default function CreateLeadForm({
                         type="date"
                         name="followUpDate"
                         value={form.followUpDate || ""}
-                        min={new Date().toISOString().split("T")[0]} // today + future allowed
+                        min={todayIST()} // today + future allowed
                         onChange={handleChange}
                         className={`${inputClass} ${errors.followUpDate ? "border-red-500 focus:ring-red-500" : ""}`}
                     />

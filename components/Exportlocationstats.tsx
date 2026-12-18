@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { todayIST } from "@/app/lib/istDate";
 
 export interface LocationItem {
   name?: string;
@@ -158,5 +159,5 @@ export function exportLocationStatsToPDF(locationStats: LocationStats) {
     );
   }
 
-  doc.save(`location-stats-${new Date().toISOString().split("T")[0]}.pdf`);
+  doc.save(`location-stats-${todayIST()}.pdf`);
 }
