@@ -76,6 +76,13 @@ const PER_PAGE_OPTIONS = [10, 25, 50, 100, 250, 500];
 
 const toOptions = (list: string[]): Option[] => list.map((v) => ({ value: v, label: v }));
 
+const studyYearOptions = [
+  { value: "1", label: "1st Year" },
+  { value: "2", label: "2nd Year" },
+  { value: "3", label: "3rd Year" },
+  { value: "4", label: "4th Year" },
+  { value: "5", label: "5th Year" },
+];
 const statusOptions = [{ value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }];
 const bloodOptions = toOptions(["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-", "Unknown"]);
 const donateOptions = [{ value: "true", label: "Yes" }, { value: "false", label: "No" }];
@@ -129,6 +136,7 @@ const EMPTY_FILTERS = {
   cities: [] as string[],
   communities: [] as string[],
   programs: [] as string[],
+  studyYears: [] as string[],
 };
 type Filters = typeof EMPTY_FILTERS;
 
@@ -231,6 +239,7 @@ export default function StudentsPage() {
       search: filters.search,
       status: filters.status,
       academicYear: filters.year !== "all" ? filters.year : undefined,
+      year: filters.studyYears.length ? filters.studyYears : undefined,
       instituteId: filters.institute,
       bloodGroup: filters.bloodGroup,
       bloodDonate: filters.bloodDonate,
@@ -480,6 +489,7 @@ export default function StudentsPage() {
   ];
 
   const multiSelects = [
+    { key: "studyYears" as const, placeholder: "All Years", options: studyYearOptions },
     { key: "communities" as const, placeholder: "All Communities", options: communityOptions },
     { key: "programs" as const, placeholder: "All Programs", options: programs },
   ];
@@ -494,6 +504,7 @@ export default function StudentsPage() {
     filters.country !== "all" && `Country: ${filters.country}`,
     filters.state !== "all" && `State: ${filters.state}`,
     filters.cities.length > 0 && `City: ${filters.cities.join(", ")}`,
+    filters.studyYears.length > 0 && `Year: ${filters.studyYears.map((y) => labelOf(studyYearOptions, y)).join(", ")}`,
     filters.communities.length > 0 && `Community: ${filters.communities.join(", ")}`,
     filters.programs.length > 0 && `Program: ${filters.programs.map((p) => labelOf(programs, p)).join(", ")}`,
   ].filter(Boolean) as string[];

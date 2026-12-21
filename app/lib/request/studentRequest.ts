@@ -432,6 +432,7 @@ export async function listStudentsRequest({
   state = "all",
   city = "all",
   program,
+  year,
   feedbackRating = "all",
   familyOccupation = "all",
   startCutoff,
@@ -446,6 +447,7 @@ export async function listStudentsRequest({
   academicYear?: string;
   bloodGroup?: string;
   program?: string | string[];
+  year?: string[];
   bloodDonate?: string;
   hostelWilling?: string;
   quota?: string;
@@ -484,6 +486,9 @@ export async function listStudentsRequest({
     if (startCutoff !== undefined) {
       params.startCutoff = startCutoff;
     }
+    if (year) {
+      params.year = year;
+    }
     if (program) {
       params.program = program;
     }
@@ -516,6 +521,7 @@ export async function exportStudentsRequest({
   quota = "all",
   country = "all",
   program,
+  year,
   state = "all",
   city = "all",
   feedbackRating = "all",
@@ -529,6 +535,7 @@ export async function exportStudentsRequest({
   instituteId?: string;
   academicYear?: string;
   program?: string | string[];
+  year?: string[];
   bloodGroup?: string;
   bloodDonate?: string;
   hostelWilling?: string;
@@ -565,6 +572,9 @@ export async function exportStudentsRequest({
 
     if (startCutoff !== undefined) {
       params.startCutoff = startCutoff;
+    }
+    if (year) {
+      params.year = year;
     }
     if (program) {
       params.program = program;
