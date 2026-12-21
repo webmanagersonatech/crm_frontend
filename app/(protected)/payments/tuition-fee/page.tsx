@@ -599,14 +599,14 @@ export default function TuitionFeePage() {
           </div>
         ),
       },
-      v.option && {
-        header: "Payment Option",
-        render: (r) => (
-          <span className="text-xs text-gray-700">
-            {r.paymentOptionName || "-"}
-          </span>
-        ),
-      },
+    v.option && {
+  header: "Payment Option",
+  render: (r) => (
+    <span className="text-xs text-gray-700">
+      {r.paymentOptionType?.toUpperCase() || "-"} ({r.installments?.length || ""})
+    </span>
+  ),
+},
       v.net && {
         header: "Total Tuition",
         render: (r) => (
