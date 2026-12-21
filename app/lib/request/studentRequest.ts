@@ -774,7 +774,7 @@ export default api;
 export async function bulkChangeProgramRequest(payload: {
   instituteId?: string;
   fromProgramId: string;
-  toProgramId: string;
+  toProgramId?: string;
   confirmText?: string;
   dryRun?: boolean;
 }) {
@@ -792,7 +792,6 @@ export interface BulkPromoteSkipped {
   name: string;
   studentId: string;
   reason: string;
-  pendingAmount?: number;
 }
 
 export interface BulkPromoteSummary {
@@ -805,11 +804,11 @@ export interface BulkPromoteSummary {
   promoted?: number;
 }
 
-/** 🎓 Bulk promote students to the next year (students with pending fees are skipped) */
+/** 🎓 Bulk promote students to the next year (final-year students are skipped) */
 export async function bulkPromoteYearRequest(payload: {
   instituteId?: string;
   programId?: string;
-  fromYear: number;
+  fromYear?: number;
   confirmText?: string;
   dryRun?: boolean;
 }): Promise<{ success: boolean; message?: string; data: BulkPromoteSummary }> {

@@ -94,7 +94,7 @@ export default function BulkProgramChangeDialog({
 
   // Preview how many students will move
   useEffect(() => {
-    if (!open || !fromProgram || !toProgram || fromProgram === toProgram) {
+    if (!open || !fromProgram) {
       setCount(null);
       return;
     }
@@ -105,17 +105,21 @@ export default function BulkProgramChangeDialog({
     bulkChangeProgramRequest({
       instituteId: isSuperAdmin ? instituteId : undefined,
       fromProgramId: fromProgram,
-      toProgramId: toProgram,
       dryRun: true,
     })
       .then((res) => !cancelled && setCount(res.data))
-      .catch(() => !cancelled && setCount(null))
+      .catch((e) => {
+        if (!cancelled) {
+          setCount(null);
+          toast.error(e.message);
+        }
+      })
       .finally(() => !cancelled && setCountLoading(false));
 
     return () => {
       cancelled = true;
     };
-  }, [open, instituteId, fromProgram, toProgram, isSuperAdmin]);
+  }, [open, instituteId, fromProgram, isSuperAdmin]);
 
   if (!open) return null;
 
@@ -224,7 +228,7 @@ export default function BulkProgramChangeDialog({
             </select>
           </div>
 
-          {fromProgram && toProgram && (
+          {fromProgram && (
             <div className="text-sm rounded-md bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2">
               {countLoading ? (
                 "Counting students..."
@@ -232,8 +236,13 @@ export default function BulkProgramChangeDialog({
                 count.students > 0 ? (
                   <>
                     <b>{count.students}</b> student(s) and their <b>{count.applications}</b>{" "}
-                    application(s) will be moved from <b>{label(fromProgram)}</b> to{" "}
-                    <b>{label(toProgram)}</b>.
+                    application(s) will be moved from <b>{label(fromProgram)}</b>
+                    {toProgram && (
+                      <>
+                        {" "}to <b>{label(toProgram)}</b>
+                      </>
+                    )}
+                    .
                   </>
                 ) : (
                   "No students found in the selected program."

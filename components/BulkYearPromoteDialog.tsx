@@ -47,6 +47,7 @@ export default function BulkYearPromoteDialog({
   const [preview, setPreview] = useState<BulkPromoteSummary | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [programCount, setProgramCount] = useState<number | null>(null);
   const [result, setResult] = useState<BulkPromoteSummary | null>(null);
 
   // Reset when closed
@@ -91,7 +92,24 @@ export default function BulkYearPromoteDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, instituteId, isSuperAdmin]);
 
-  // Preview (dry run): eligible vs skipped (pending fee)
+  // Student count as soon as a program is chosen
+  useEffect(() => {
+    setProgramCount(null);
+    if (!open || result || (isSuperAdmin && !instituteId)) return;
+    let cancelled = false;
+    bulkPromoteYearRequest({
+      instituteId: isSuperAdmin ? instituteId : undefined,
+      programId,
+      dryRun: true,
+    })
+      .then((res) => !cancelled && setProgramCount(res.data.total))
+      .catch((e) => !cancelled && toast.error(e.message));
+    return () => {
+      cancelled = true;
+    };
+  }, [open, instituteId, programId, isSuperAdmin, result]);
+
+  // Preview (dry run): eligible vs skipped (final year)
   useEffect(() => {
     if (!open || !fromYear || result) {
       return;
@@ -163,7 +181,6 @@ export default function BulkYearPromoteDialog({
             <tr>
               <th className="text-left px-2 py-1">Student</th>
               <th className="text-left px-2 py-1">Reason</th>
-              <th className="text-right px-2 py-1">Pending</th>
             </tr>
           </thead>
           <tbody>
@@ -174,9 +191,6 @@ export default function BulkYearPromoteDialog({
                   <div className="text-gray-400">{s.studentId}</div>
                 </td>
                 <td className="px-2 py-1">{s.reason}</td>
-                <td className="px-2 py-1 text-right">
-                  {s.pendingAmount ? `₹${s.pendingAmount}` : "-"}
-                </td>
               </tr>
             ))}
           </tbody>
@@ -246,6 +260,11 @@ export default function BulkYearPromoteDialog({
                     </option>
                   ))}
                 </select>
+                {programCount !== null && (
+                  <p className="text-xs text-gray-500 mt-1">
+                    <b>{programCount}</b> active student(s) in total (all years)
+                  </p>
+                )}
               </div>
 
               <div>
@@ -269,7 +288,7 @@ export default function BulkYearPromoteDialog({
               {fromYear && (
                 <div className="text-sm rounded-md bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2 space-y-2">
                   {previewLoading ? (
-                    "Checking fees..."
+                    "Counting students..."
                   ) : preview ? (
                     <>
                       <div>
