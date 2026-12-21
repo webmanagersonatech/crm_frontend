@@ -71,7 +71,7 @@ type Option = { value: string; label: string };
 
 /* ================= CONSTANTS ================= */
 const UNIV_REG_INSTITUTE = "INS-ESTKLHCB";
-const FEE_INSTITUTES = ["INS-3-ZXYXKM", "INS-ESTKLHCB"];
+const FEE_INSTITUTES = ["INS-3-ZXYXKM", "INS-ESTKLHCB","INS-DHJMFQ6G"];
 const PER_PAGE_OPTIONS = [10, 25, 50, 100, 250, 500];
 
 const toOptions = (list: string[]): Option[] => list.map((v) => ({ value: v, label: v }));
