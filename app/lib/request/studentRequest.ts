@@ -775,3 +775,38 @@ export async function bulkChangeProgramRequest(payload: {
     throw new Error(error.response?.data?.message || "Failed to change program.");
   }
 }
+
+
+export interface BulkPromoteSkipped {
+  _id: string;
+  name: string;
+  studentId: string;
+  reason: string;
+  pendingAmount?: number;
+}
+
+export interface BulkPromoteSummary {
+  fromYear: number;
+  toYear: number;
+  total: number;
+  eligible: number;
+  skippedCount: number;
+  skipped: BulkPromoteSkipped[];
+  promoted?: number;
+}
+
+/** 🎓 Bulk promote students to the next year (students with pending fees are skipped) */
+export async function bulkPromoteYearRequest(payload: {
+  instituteId?: string;
+  programId?: string;
+  fromYear: number;
+  confirmText?: string;
+  dryRun?: boolean;
+}): Promise<{ success: boolean; message?: string; data: BulkPromoteSummary }> {
+  try {
+    const response = await api.post("/student/bulk-year-promote", payload);
+    return response.data;
+  } catch (error: any) {
+    throw new Error(error.response?.data?.message || "Failed to promote students.");
+  }
+}

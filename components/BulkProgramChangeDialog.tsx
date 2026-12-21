@@ -22,6 +22,8 @@ interface Props {
 }
 
 const CONFIRM_TEXT = "bulk promote";
+// Bulk program change is allowed for this institute only
+export const BULK_PROGRAM_CHANGE_INSTITUTE_ID = "INS-3-ZXYXKM";
 
 export default function BulkProgramChangeDialog({
   open,
@@ -33,6 +35,9 @@ export default function BulkProgramChangeDialog({
 }: Props) {
   const isSuperAdmin = role === "superadmin";
 
+  const allowedInstitutions = institutions.filter(
+    (i) => i.value === BULK_PROGRAM_CHANGE_INSTITUTE_ID
+  );
   const [instituteId, setInstituteId] = useState("");
   const [programs, setPrograms] = useState<Option[]>([]);
   const [fromProgram, setFromProgram] = useState("");
@@ -50,6 +55,7 @@ export default function BulkProgramChangeDialog({
     setConfirmText("");
     setCount(null);
   };
+
 
   // Reset every time the dialog is closed
   useEffect(() => {
@@ -169,7 +175,7 @@ export default function BulkProgramChangeDialog({
                 onChange={(e) => setInstituteId(e.target.value)}
               >
                 <option value="">Select college</option>
-                {institutions.map((i) => (
+                {allowedInstitutions.map((i) => (
                   <option key={i.value} value={i.value}>
                     {i.label}
                   </option>
