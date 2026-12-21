@@ -241,6 +241,29 @@ export default function NewStudentsPage() {
   );
 
   /* ============================================================
+     Hide email / mobile until the eye icon is clicked
+  ============================================================ */
+  const [shown, setShown] = useState<Record<string, boolean>>({});
+
+  const hiddenCell = (key: string, value?: string) => {
+    if (!value) return "-";
+    const show = shown[key];
+    return (
+      <div className="flex items-center gap-2 whitespace-nowrap">
+        <span>{show ? value : "••••••••"}</span>
+        <button
+          type="button"
+          title={show ? "Hide" : "Show"}
+          onClick={() => setShown((p) => ({ ...p, [key]: !p[key] }))}
+          className="text-gray-500 hover:text-blue-700"
+        >
+          {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+        </button>
+      </div>
+    );
+  };
+
+  /* ============================================================
      Columns
   ============================================================ */
   const columns: Column<NewAndAdmittedStudent>[] = [
@@ -262,11 +285,11 @@ export default function NewStudentsPage() {
     },
     columnVisibility.email && {
       header: "Email",
-      accessor: "email",
+      render: (s: NewAndAdmittedStudent) => hiddenCell(`${s._id}-email`, s.email),
     },
     columnVisibility.mobile && {
       header: "Mobile",
-      accessor: "mobileNo",
+      render: (s: NewAndAdmittedStudent) => hiddenCell(`${s._id}-mobile`, s.mobileNo),
     },
     columnVisibility.actions && {
       header: "Actions",

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { usePathname } from "next/navigation";
-import { Eye, FileDown, Settings, Search, Pencil, X, GraduationCap, Loader2, Trash2, KeyRound } from "lucide-react";
+import { Eye, EyeOff, FileDown, Settings, Search, Pencil, X, GraduationCap, Loader2, Trash2, KeyRound } from "lucide-react";
 import { toast } from "react-toastify";
 import AsyncSelect from "react-select/async";
 import { motion, AnimatePresence } from "framer-motion";
@@ -161,6 +161,30 @@ const rsStyles = {
 const search = (list: Option[], input: string) =>
   list.filter((o) => o.label.toLowerCase().includes(input.toLowerCase())).slice(0, 200);
 const labelOf = (list: Option[], v: string) => list.find((o) => o.value === v)?.label ?? v;
+
+// hides email / mobile in the table until the eye icon is clicked
+function HiddenValue({ value, label }: { value?: string; label: string }) {
+  const [show, setShow] = useState(false);
+
+  if (!value) return <span>-</span>;
+
+  const action = `${show ? "Hide" : "Show"} ${label}`;
+
+  return (
+    <div className="flex items-center gap-2 whitespace-nowrap">
+      <span>{show ? value : "••••••••"}</span>
+      <button
+        type="button"
+        title={action}
+        aria-label={action}
+        onClick={() => setShow((v) => !v)}
+        className="text-gray-500 hover:text-blue-700"
+      >
+        {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+      </button>
+    </div>
+  );
+}
 
 export default function StudentsPage() {
   const pathname = usePathname();
@@ -413,8 +437,14 @@ export default function StudentsPage() {
     },
     columnVisibility.academicYear && { header: "Academic Year", accessor: "academicYear" },
     columnVisibility.bloodGroup && { header: "Blood Group", accessor: "bloodGroup" },
-    columnVisibility.email && { header: "Email", accessor: "email" },
-    columnVisibility.mobile && { header: "Mobile", accessor: "mobileNo" },
+    columnVisibility.email && {
+      header: "Email",
+      render: (s: Student) => <HiddenValue key={`${s._id}-email`} value={s.email} label="email" />,
+    },
+    columnVisibility.mobile && {
+      header: "Mobile",
+      render: (s: Student) => <HiddenValue key={`${s._id}-mobile`} value={s.mobileNo} label="mobile number" />,
+    },
     !isReportsPage && {
       header: "Actions",
       render: (s: Student) => (
