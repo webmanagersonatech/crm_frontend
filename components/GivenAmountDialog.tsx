@@ -300,6 +300,12 @@ interface StudentInfo {
   academicYear?: string;
 }
 
+/** Used to tell whether any installment amount differs from what was loaded. */
+const amountSignature = (list: NormalizedInstallment[]) =>
+  list
+    .map((i) => `${round2(Number(i.tuitionFee || 0))}+${round2(Number(i.otherFee || 0))}`)
+    .join("|");
+
 const getOriginalPayable = (inst: NormalizedInstallment): number => {
   const instTuition = Number(inst.tuitionFee || 0);
   const instOther = Number(inst.otherFee || 0);
@@ -387,6 +393,46 @@ const padInstallments = (
   return result;
 };
 
+/** Number input that lets the user clear and retype freely. */
+function AmountInput({
+  value,
+  onChange,
+  disabled,
+  label,
+}: {
+  value: number;
+  onChange: (n: number) => void;
+  disabled?: boolean;
+  label: string;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  return (
+    <input
+      type="number"
+      min="0"
+      step="0.01"
+      aria-label={label}
+      value={draft ?? String(value)}
+      disabled={disabled}
+      onChange={(e) => {
+        setDraft(e.target.value);
+        onChange(round2(Math.max(Number(e.target.value) || 0, 0)));
+      }}
+      onBlur={() => setDraft(null)}
+      onWheel={(e) => e.currentTarget.blur()}
+      onKeyDown={(e) => {
+        // Enter must not submit the form halfway through editing
+        if (e.key === "Enter") {
+          e.preventDefault();
+          e.currentTarget.blur();
+        }
+      }}
+      className="w-full border border-gray-300 rounded px-2 py-1 text-right text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:opacity-60 disabled:cursor-not-allowed"
+    />
+  );
+}
+
 export default function GivenAmountDialog({
   open,
   studentId,
@@ -431,6 +477,11 @@ export default function GivenAmountDialog({
   const [appliedPreset, setAppliedPreset] = useState<AppliedPreset | null>(
     null
   );
+
+  // true once the user types an amount: year totals then follow the installments
+  const [manualEdit, setManualEdit] = useState(false);
+  const [editReason, setEditReason] = useState("");
+  const [originalAmounts, setOriginalAmounts] = useState("");
 
   const existingForYear = existingFees.find(
     (f) => Number(f.year) === Number(year)
@@ -609,11 +660,18 @@ export default function GivenAmountDialog({
 
   /* ── Effective pools (respect the applied preset) ── */
 
-  const effectiveTuitionFee = appliedPreset
+  const sumOf = (key: "tuitionFee" | "otherFee" | "tuitionConcession") =>
+    round2(workingInstallments.reduce((s, i) => s + Number(i[key] || 0), 0));
+
+  const effectiveTuitionFee = manualEdit
+    ? sumOf("tuitionFee")
+    : appliedPreset
     ? appliedPreset.tuitionFee
     : tuitionFeeYear;
 
-  const effectiveOtherFee = appliedPreset
+  const effectiveOtherFee = manualEdit
+    ? sumOf("otherFee")
+    : appliedPreset
     ? appliedPreset.otherFee
     : otherFeeYear;
 
@@ -621,7 +679,9 @@ export default function GivenAmountDialog({
     effectiveTuitionFee + effectiveOtherFee
   );
 
-  const effectiveTuitionConcession = appliedPreset
+  const effectiveTuitionConcession = manualEdit
+    ? sumOf("tuitionConcession")
+    : appliedPreset
     ? round2((appliedPreset.tuitionFee * concessionPercentage) / 100)
     : tuitionConcessionYear;
 
@@ -688,6 +748,9 @@ export default function GivenAmountDialog({
 
   useEffect(() => {
     setAppliedPreset(null);
+    setManualEdit(false);
+    setEditReason("");
+    setOriginalAmounts("");
 
     if (!baseOption) {
       setWorkingInstallments([]);
@@ -705,6 +768,7 @@ export default function GivenAmountDialog({
       );
     }
     setWorkingInstallments(seeded);
+    setOriginalAmounts(amountSignature(seeded));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seedKey]);
 
@@ -886,6 +950,59 @@ export default function GivenAmountDialog({
   ).length;
   const totalInstallments = installmentViews.length;
 
+  /* ── Amount editing ── */
+
+  const amountsChanged =
+    !!originalAmounts &&
+    workingInstallments.length > 0 &&
+    amountSignature(workingInstallments) !== originalAmounts;
+
+  const priced = (
+    inst: NormalizedInstallment,
+    tuitionFee: number,
+    otherFee: number
+  ) =>
+    rebuildInstallment(
+      inst,
+      tuitionFee,
+      otherFee,
+      Number(inst.concessionPercentage ?? concessionPercentage)
+    );
+
+  const updateInstallmentFee = (
+    number: number,
+    key: "tuitionFee" | "otherFee",
+    value: number
+  ) => {
+    setManualEdit(true);
+    setWorkingInstallments((prev) =>
+      prev.map((i) => {
+        if (i.number !== number || i.status === "paid") return i;
+        const next = { ...i, [key]: value };
+        return priced(i, Number(next.tuitionFee), Number(next.otherFee));
+      })
+    );
+  };
+
+  /** Editing a year total splits it over the unpaid installments. */
+  const updateYearFee = (key: "tuitionFee" | "otherFee", value: number) => {
+    setManualEdit(true);
+    setWorkingInstallments((prev) => {
+      const unpaid = prev.filter((i) => i.status !== "paid");
+      const paidSum = prev
+        .filter((i) => i.status === "paid")
+        .reduce((s, i) => s + Number(i[key] || 0), 0);
+      const parts = splitEvenly(value - paidSum, unpaid.length);
+
+      let p = 0;
+      return prev.map((i) => {
+        if (i.status === "paid") return i;
+        const next = { ...i, [key]: parts[p++] };
+        return priced(i, Number(next.tuitionFee), Number(next.otherFee));
+      });
+    });
+  };
+
   /* ── Installment add / remove ── */
 
   const addInstallment = () => {
@@ -1048,6 +1165,8 @@ export default function GivenAmountDialog({
     );
 
     setWorkingInstallments(rebuilt);
+    setManualEdit(false);
+    setEditReason((v) => v || preset.label);
     setAppliedPreset({
       academicYear: effectiveAcademicYear,
       programId: effectiveProgramId,
@@ -1144,6 +1263,27 @@ export default function GivenAmountDialog({
       }
     }
 
+    if (amountsChanged) {
+      // a new amount cannot be lower than what is already paid / given
+      const tooLow = workingInstallments.find((i) => {
+        if (i.status === "paid") return false;
+        const due =
+          Number(i.tuitionFee || 0) -
+          Number(i.tuitionConcession || 0) +
+          Number(i.otherFee || 0);
+        const received = Number(i.paidAmount || 0) + Number(i.appliedNow || 0);
+        return due + 0.01 < received;
+      });
+      if (tooLow) {
+        return toast.error(
+          `Installment #${tooLow.number}: amount is less than what is already paid`
+        );
+      }
+      if (!editReason.trim()) {
+        return toast.error("Please enter the reason for editing the amount");
+      }
+    }
+
     const instituteId = student?.instituteId;
     const resolvedProgramId =
       programId || student?.programId || selectedYearData?.courseId;
@@ -1189,7 +1329,9 @@ export default function GivenAmountDialog({
           appliedNow?: number;
         } = {
           number: idx + 1,
-          amount: Number(inst.amount || 0),
+          amount: amountsChanged
+            ? round2(Number(inst.tuitionFee || 0) + Number(inst.otherFee || 0))
+            : Number(inst.amount || 0),
           tuitionFee: Number(inst.tuitionFee || 0),
           otherFee: Number(inst.otherFee || 0),
           dueDate: inst.dueDate,
@@ -1250,6 +1392,9 @@ export default function GivenAmountDialog({
         givenEntries: givenEntriesPayload,
 
         offer: !!appliedPreset,
+        ...(amountsChanged
+          ? { editReason: editReason.trim() }
+          : {}),
       };
 
       console.log("🟢 Upsert Student Fee Structure Payload →", payload);
@@ -1496,9 +1641,19 @@ export default function GivenAmountDialog({
                       </span>
 
                       <span className="text-gray-600">Tuition Fee</span>
-                      <span className="font-medium text-gray-800">
-                        {formatCurrency(effectiveTuitionFee)}
-                      </span>
+                      {activeOption ? (
+                        <AmountInput
+                          key={`tuition-${year}-${selectedOptionType}`}
+                          label="Total tuition fee"
+                          value={workingTuitionPool}
+                          onChange={(v) => updateYearFee("tuitionFee", v)}
+                          disabled={formDisabled}
+                        />
+                      ) : (
+                        <span className="font-medium text-gray-800">
+                          {formatCurrency(effectiveTuitionFee)}
+                        </span>
+                      )}
 
                       {effectiveTuitionConcession > 0 && (
                         <>
@@ -1521,9 +1676,21 @@ export default function GivenAmountDialog({
                       <span className="text-gray-600 border-t border-gray-200 pt-1">
                         Other Fee
                       </span>
-                      <span className="font-medium text-gray-800 border-t border-gray-200 pt-1">
-                        {formatCurrency(effectiveOtherFee)}
-                      </span>
+                      <div className="border-t border-gray-200 pt-1">
+                        {activeOption ? (
+                          <AmountInput
+                            key={`other-${year}-${selectedOptionType}`}
+                            label="Total other fee"
+                            value={workingOtherPool}
+                            onChange={(v) => updateYearFee("otherFee", v)}
+                            disabled={formDisabled}
+                          />
+                        ) : (
+                          <span className="font-medium text-gray-800">
+                            {formatCurrency(effectiveOtherFee)}
+                          </span>
+                        )}
+                      </div>
 
                       <span className="text-gray-500 border-t border-blue-200 pt-1">
                         Base Total
@@ -1762,9 +1929,14 @@ export default function GivenAmountDialog({
 
                             <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[10px] border-t border-gray-200 pt-1.5 items-center">
                               <span className="text-gray-500">Tuition Fee</span>
-                              <span className="text-right text-gray-700">
-                                {formatCurrency(inst.tuitionFee)}
-                              </span>
+                              <AmountInput
+                                label={`Installment ${inst.number} tuition fee`}
+                                value={inst.tuitionFee}
+                                onChange={(v) =>
+                                  updateInstallmentFee(inst.number, "tuitionFee", v)
+                                }
+                                disabled={formDisabled || inst.isPaid}
+                              />
 
                               {inst.tuitionConcession > 0 && (
                                 <>
@@ -1778,9 +1950,14 @@ export default function GivenAmountDialog({
                               )}
 
                               <span className="text-gray-500">Other Fee</span>
-                              <span className="text-right text-gray-700">
-                                {formatCurrency(inst.otherFee)}
-                              </span>
+                              <AmountInput
+                                label={`Installment ${inst.number} other fee`}
+                                value={inst.otherFee}
+                                onChange={(v) =>
+                                  updateInstallmentFee(inst.number, "otherFee", v)
+                                }
+                                disabled={formDisabled || inst.isPaid}
+                              />
 
                               <span className="text-blue-900 font-semibold border-t border-gray-200 pt-0.5">
                                 Payable
@@ -1794,6 +1971,25 @@ export default function GivenAmountDialog({
                       </div>
                     </div>
                   )}
+                </div>
+              )}
+
+              {/* Reason for edit: opens only when an amount is changed */}
+              {amountsChanged && (
+                <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 space-y-2">
+                  <label className="block text-sm font-medium text-gray-700">
+                    Reason for editing the amount{" "}
+                    <span className="text-red-500">*</span>
+                  </label>
+                  <textarea
+                    value={editReason}
+                    onChange={(e) => setEditReason(e.target.value)}
+                    disabled={formDisabled}
+                    rows={2}
+                    maxLength={500}
+                    placeholder="Explain why the amount is changed"
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
                 </div>
               )}
 

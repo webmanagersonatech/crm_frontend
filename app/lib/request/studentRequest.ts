@@ -269,6 +269,7 @@ export interface UpsertStudentFeeStructurePayload {
     description?: string;
   }>;
   offer?: boolean;
+  editReason?: string;
 }
 
 export interface UpsertStudentFeeStructureResponse {
