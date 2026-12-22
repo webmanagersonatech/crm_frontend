@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import Link from "next/link";
 import { Eye, Plus, Loader2, ArrowRight, Pencil, Trash2, FileDown, FileText, Settings, Edit2, PlusCircle, X } from "lucide-react";
 import { DataTable } from "@/components/Tablecomponents";
@@ -119,6 +119,21 @@ export default function ApplicationsPage() {
   const [availableFilterFields, setAvailableFilterFields] =
     useState<FilterMeta[]>([]);
   const [searchAny, setSearchAny] = useState("");
+  const latestRequest = useRef(0);
+
+  // build the query from the filter rows, once typing stops
+  useEffect(() => {
+    const rows = uiFilters
+      .filter((f) => f.metaKey && f.value.trim())
+      .map((f) => ({ field: f.metaKey, label: f.label, type: f.type, value: f.value.trim() }));
+    const query = rows.length ? JSON.stringify(rows) : "";
+    if (query === searchAny) return;
+    const t = setTimeout(() => {
+      setSearchAny(query);
+      setCurrentPage(1);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [uiFilters, searchAny]);
   const [userList, setUserList] = useState<any[]>([]);
   const [selectedUserId, setSelectedUserId] = useState("");
   const [locationCondition, setLocationCondition] = useState("equals");
@@ -411,6 +426,7 @@ export default function ApplicationsPage() {
 
 
   const fetchApplications = useCallback(async () => {
+    const requestId = ++latestRequest.current;
     setLoading(true);
     try {
       const res = await getApplications({
@@ -440,6 +456,7 @@ export default function ApplicationsPage() {
         q: searchAny.trim() || undefined,
         showCountryStateCityStats: activeFilters.includes("locationStats"),
       });
+      if (requestId !== latestRequest.current) return;
       setApplications((res.data as Application[]) || []);
       setTotalPages(res.pagination?.totalPages || 1);
       setTotalEntries(res.pagination?.totalDocs || 0);
@@ -479,10 +496,11 @@ export default function ApplicationsPage() {
 
 
     } catch (err: any) {
+      if (requestId !== latestRequest.current) return;
       toast.error("Failed to load applications");
       console.error("Error fetching applications:", err);
     } finally {
-      setLoading(false);
+      if (requestId === latestRequest.current) setLoading(false);
     }
   }, [currentPage, searchAny,
     selectedYear, selectedInstitution, selectedUserId, startDate, endDate, locationCondition, activeFilters.includes("locationStats"), startCutoff, endCutoff, selectedPrograms, limit, selectedPayment, selectedCountry, selectedStates, selectedCities, selectedApplicationSource, selectedInteraction, selectedFormStatus, searchApplicationId, searchApplicantName, searchProgram,]);
@@ -760,40 +778,10 @@ export default function ApplicationsPage() {
       return copy;
     });
 
-    // ⬇️ Auto apply after value change
-    setTimeout(() => {
-      const updatedFilters = uiFilters.map((f, i) =>
-        i === index ? { ...f, value: value.toLowerCase() } : f
-      );
-
-      const query = updatedFilters
-        .filter(f => f.searchKey && f.value)
-        .map(f => `${f.searchKey}:${f.value.trim()}`)
-        .join(" ");
-
-      setSearchAny(query);
-      setCurrentPage(1);
-
-
-
-    }, 0);
   };
 
   const removeUiFilter = (index: number) => {
-    setUiFilters(prev => {
-      const updated = prev.filter((_, i) => i !== index);
-
-      // rebuild query from remaining filters
-      const query = updated
-        .filter(f => f.searchKey && f.value)
-        .map(f => `${f.searchKey}:${f.value.toLowerCase().trim()}`)
-        .join(" ");
-
-      setSearchAny(query);
-      setCurrentPage(1);
-
-      return updated;
-    });
+    setUiFilters((prev) => prev.filter((_, i) => i !== index));
   };
 
 

@@ -193,6 +193,7 @@ export async function getApplications(params?: {
   locationCondition?: string;
   showCountryStateCityStats?: boolean;
   q?: string;
+  fieldFilters?: string;
   filters?: ApplicationFilters;
 }) {
   try {
@@ -223,6 +224,7 @@ export async function getApplications(params?: {
     if (params?.startDate) queryParams.append("startDate", params.startDate);
     if (params?.endDate) queryParams.append("endDate", params.endDate);
     if (params?.q) queryParams.append("q", params.q);
+    if (params?.fieldFilters) queryParams.append("fieldFilters", params.fieldFilters);
 
     if (params?.country) queryParams.append("country", params.country);
     if (params?.state) {
@@ -307,6 +309,7 @@ export async function exportApplications(params?: {
   locationCondition?: string;
   showCountryStateCityStats?: boolean;
   q?: string;
+  fieldFilters?: string;
 }) {
   try {
     const queryParams = new URLSearchParams();
@@ -329,6 +332,7 @@ export async function exportApplications(params?: {
     if (params?.startDate) queryParams.append("startDate", params.startDate);
     if (params?.endDate) queryParams.append("endDate", params.endDate);
     if (params?.q) queryParams.append("q", params.q);
+    if (params?.fieldFilters) queryParams.append("fieldFilters", params.fieldFilters);
     if (params?.country) queryParams.append("country", params.country);
     if (params?.state) {
       if (Array.isArray(params.state)) {
