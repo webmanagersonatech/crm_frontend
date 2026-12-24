@@ -35,6 +35,10 @@ export interface NewAndAdmittedStudent {
   email: string;
   mobileNo: string;
   username: string;
+  instituteId?: string;
+  country?: string;
+  state?: string;
+  city?: string;
 }
 
 export interface NewAndAdmittedStudentsResponse {
@@ -380,6 +384,34 @@ export async function getNewAndAdmittedStudentsRequest({
   }
 }
 
+
+/* =======================
+   Admin Edit Registration Details
+======================= */
+
+export interface StudentRegistrationPayload {
+  firstname: string;
+  lastname: string;
+  email: string;
+  mobileNo: string;
+  country: string;
+  state: string;
+  city: string;
+}
+
+export async function updateStudentRegistrationRequest(
+  studentId: string,
+  payload: StudentRegistrationPayload
+): Promise<{ success: boolean; message: string }> {
+  try {
+    const res = await api.put(`/student/admin/registration/${studentId}`, payload);
+    return res.data;
+  } catch (error: any) {
+    throw new Error(
+      error.response?.data?.message || "Failed to update student details."
+    );
+  }
+}
 
 /* =======================
    Admin Change Student Password

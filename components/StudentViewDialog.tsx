@@ -129,9 +129,14 @@ export default function StudentViewDialog({
                             <div className="space-y-3 text-sm text-gray-700 dark:text-gray-300">
                                 <p><strong>Student ID:</strong> {data.studentId}</p>
                                 <p><strong>Name:</strong> {data.firstname} {data.lastname}</p>
+                                <p><strong>Username:</strong> {data.username || "-"}</p>
                                 <p><strong>Email:</strong> {data.email}</p>
                                 <p><strong>Mobile:</strong> {data.mobileNo}</p>
-                                <p><strong>Academic Year:</strong> {data.academicYear}</p>
+                                <p><strong>Year:</strong> {data.year || "1"}</p>
+                                <p><strong>Academic Year:</strong> {data.academicYear || "-"}</p>
+                                <p><strong>Country:</strong> {data.country || "-"}</p>
+                                <p><strong>State:</strong> {data.state || "-"}</p>
+                                <p><strong>City:</strong> {data.city || "-"}</p>
                                 <p>
                                     <strong>Status:</strong>{" "}
                                     <span

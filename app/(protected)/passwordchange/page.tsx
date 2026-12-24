@@ -10,17 +10,22 @@ import {
   Loader2,
   Eye,
   EyeOff,
+  Pencil,
+  Send,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { motion, AnimatePresence } from "framer-motion";
 
 import { DataTable, Column } from "@/components/Tablecomponents";
 import ColumnCustomizeDialog from "@/components/ColumnCustomizeDialog";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import EditRegistrationDialog from "@/components/EditRegistrationDialog";
 
 import {
   getNewAndAdmittedStudentsRequest,
   NewAndAdmittedStudent,
   adminChangeStudentPasswordRequest,
+  reshareCredentialsRequest,
 } from "@/app/lib/request/studentRequest";
 import { getActiveInstitutions } from "@/app/lib/request/institutionRequest";
 
@@ -67,6 +72,11 @@ export default function NewStudentsPage() {
 
   /* ---------- UI dialogs ---------- */
   const [customizeOpen, setCustomizeOpen] = useState(false);
+
+  /* ---------- edit & reshare ---------- */
+  const [editStudent, setEditStudent] = useState<NewAndAdmittedStudent | null>(null);
+  const [reshareStudent, setReshareStudent] = useState<NewAndAdmittedStudent | null>(null);
+  const [resharingId, setResharingId] = useState<string | null>(null);
 
   /* ---------- password modal ---------- */
   const [pwdOpen, setPwdOpen] = useState(false);
@@ -227,6 +237,21 @@ export default function NewStudentsPage() {
     }
   };
 
+  const confirmReshare = async () => {
+    const s = reshareStudent;
+    if (!s) return;
+    setReshareStudent(null);
+    try {
+      setResharingId(s._id);
+      const res = await reshareCredentialsRequest(s._id);
+      toast.success(res.message || "Credentials reshared successfully!");
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to reshare credentials.");
+    } finally {
+      setResharingId(null);
+    }
+  };
+
   /* live rule checklist */
   const rules = useMemo(
     () => [
@@ -294,14 +319,33 @@ export default function NewStudentsPage() {
     columnVisibility.actions && {
       header: "Actions",
       render: (s: NewAndAdmittedStudent) => (
-        <button
-          onClick={() => openPasswordModal(s)}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1"
-          title="Change Password"
-        >
-          <KeyRound className="w-3.5 h-3.5" />
-          Change Password
-        </button>
+        <div className="flex items-center gap-2 whitespace-nowrap">
+          <button
+            onClick={() => setEditStudent(s)}
+            className="icon-btn icon-btn-edit"
+            title="Edit Details"
+            aria-label="Edit Details"
+          >
+            <Pencil className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => openPasswordModal(s)}
+            className="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1"
+            title="Change Password"
+          >
+            <KeyRound className="w-3.5 h-3.5" />
+            Change Password
+          </button>
+          <button
+            onClick={() => setReshareStudent(s)}
+            disabled={resharingId !== null}
+            className="bg-green-700 hover:bg-green-800 disabled:opacity-50 text-white px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1"
+            title="Reshare Credentials"
+          >
+            <Send className="w-3.5 h-3.5" />
+            {resharingId === s._id ? "Sending..." : "Reshare"}
+          </button>
+        </div>
       ),
     },
   ].filter(Boolean) as Column<NewAndAdmittedStudent>[];
@@ -315,7 +359,12 @@ export default function NewStudentsPage() {
       <div className="flex flex-col sm:flex-row justify-between gap-4">
         <div className="flex items-center gap-2">
           <GraduationCap className="w-6 h-6 text-blue-700" />
-          <h1 className="text-2xl font-semibold">Students Password Change</h1>
+          <div>
+            <h1 className="text-2xl font-semibold">Students Password Change</h1>
+            <p className="text-sm text-gray-500">
+              Students who signed up but have no application yet.
+            </p>
+          </div>
         </div>
       </div>
 
@@ -553,6 +602,26 @@ export default function NewStudentsPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* ---------- Edit Details ---------- */}
+      <EditRegistrationDialog
+        student={editStudent}
+        onClose={() => setEditStudent(null)}
+        onSaved={() => {
+          setEditStudent(null);
+          fetchStudents();
+        }}
+      />
+
+      {/* ---------- Reshare Confirm ---------- */}
+      <ConfirmDialog
+        open={reshareStudent !== null}
+        title="Reshare Credentials"
+        message={`A new password will be created and emailed to ${reshareStudent?.email || "this student"}. The old password will stop working.`}
+        confirmLabel="Send"
+        onConfirm={confirmReshare}
+        onCancel={() => setReshareStudent(null)}
+      />
 
       {/* ---------- Customize Columns ---------- */}
       <ColumnCustomizeDialog
