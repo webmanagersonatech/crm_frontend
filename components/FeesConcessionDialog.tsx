@@ -363,7 +363,7 @@ export default function FeesConcessionDialog({
               </div>
             )}
 
-          {courseFeeData?.years[0]?.feesdescription && (
+          {/* {courseFeeData?.years[0]?.feesdescription && (
             <div className="mt-3 pt-3 border-t border-blue-200">
               <p className="text-sm font-medium text-gray-700 mb-2">
                 Fee Description:
@@ -375,7 +375,7 @@ export default function FeesConcessionDialog({
                 </p>
               </div>
             </div>
-          )}
+          )} */}
 
           {/* Referrals Section - Multi Select */}
           <div>

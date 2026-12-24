@@ -1755,7 +1755,7 @@ export default function GivenAmountDialog({
                         )}
                         {activeOption && (
                           <p className="mt-1 text-[10px] text-gray-500">
-                            {activeOption.name}
+                            {/* {activeOption.name} */}
                             {" • "}
                             {activeOption.installments.length} installment
                             {activeOption.installments.length > 1 ? "s" : ""}
@@ -1768,7 +1768,7 @@ export default function GivenAmountDialog({
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-semibold text-blue-900">
-                          {activeOption.name}
+                          {/* {activeOption.name} */}
                         </span>
                         <div className="flex items-center gap-2">
                           <span className="text-[10px] text-gray-500">

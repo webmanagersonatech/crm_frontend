@@ -1263,6 +1263,8 @@ function CollectionDetailModal({
   row: TuitionCollectionRow | null;
   onClose: () => void;
 }) {
+
+ 
   return (
     <ModalShell open={!!row} onClose={onClose} title="Student Fee Structure" wide>
       {row && (
@@ -1281,7 +1283,7 @@ function CollectionDetailModal({
               label="Year / Academic Year"
               value={`Year ${row.year} · ${row.academicYear || "-"}`}
             />
-            <Row label="Payment Option" value={row.paymentOptionName || "-"} />
+            <Row label="PaymentOption Type" value={row.paymentOptionType || "-"} />
             {row.concessionName && (
               <Row
                 label="Concession"
